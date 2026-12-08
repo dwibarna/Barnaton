@@ -1,5 +1,7 @@
 package com.labs.barnaton.core.data.mapper
 
+import com.labs.barnaton.core.database.entity.GenreEntity
+import com.labs.barnaton.core.database.entity.MovieEntity
 import com.labs.barnaton.core.model.ErrorType
 import com.labs.barnaton.core.model.Genre
 import com.labs.barnaton.core.model.Movie
@@ -40,6 +42,41 @@ object MovieMapper {
 
     fun mapGenre(response: GenreItemResponse): Genre {
         return Genre(id = response.id, name = response.name)
+    }
+
+    fun mapGenre(entity: GenreEntity): Genre {
+        return Genre(id = entity.id, name = entity.name)
+    }
+
+    fun mapGenreEntity(genre: Genre): GenreEntity {
+        return GenreEntity(id = genre.id, name = genre.name)
+    }
+
+    fun mapMovie(entity: MovieEntity): Movie {
+        return Movie(
+            id = entity.id,
+            title = entity.title,
+            overview = entity.overview,
+            posterUrl = entity.posterUrl,
+            backdropUrl = entity.backdropUrl,
+            releaseDate = entity.releaseDate,
+            voteAverage = entity.voteAverage,
+            voteCount = entity.voteCount,
+        )
+    }
+
+    fun mapMovieEntity(movie: Movie, position: Int): MovieEntity {
+        return MovieEntity(
+            id = movie.id,
+            title = movie.title,
+            overview = movie.overview,
+            posterUrl = movie.posterUrl,
+            backdropUrl = movie.backdropUrl,
+            releaseDate = movie.releaseDate,
+            voteAverage = movie.voteAverage,
+            voteCount = movie.voteCount,
+            position = position,
+        )
     }
 
     fun mapMovie(response: MovieItemResponse): Movie {

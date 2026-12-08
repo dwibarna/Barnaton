@@ -8,14 +8,14 @@ import androidx.paging.testing.asSnapshot
 import com.labs.barnaton.core.data.repository.MovieRepository
 import com.labs.barnaton.core.model.Movie
 import com.labs.barnaton.feature.movies.testing.MainDispatcherRule
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MovieListViewModelTest {
@@ -23,7 +23,7 @@ class MovieListViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(UnconfinedTestDispatcher())
 
-    private val repository: MovieRepository = mockk()
+    private val repository: MovieRepository = mock()
 
     @Test
     fun moviesEmitsPagedMoviesForGenreId() = runTest {
@@ -32,10 +32,12 @@ class MovieListViewModelTest {
             Movie(2, "Movie B", "Overview", null, null, "2024-02-01", 8.0, 200),
         )
         val pagingSourceFactory = expectedMovies.asPagingSourceFactory()
-        every { repository.getMoviesByGenre(28) } returns Pager(
-            config = PagingConfig(pageSize = 20),
-            pagingSourceFactory = pagingSourceFactory,
-        ).flow
+        whenever(repository.getMoviesByGenre(28)).thenReturn(
+            Pager(
+                config = PagingConfig(pageSize = 20),
+                pagingSourceFactory = pagingSourceFactory,
+            ).flow,
+        )
 
         val viewModel = MovieListViewModel(
             savedStateHandle = SavedStateHandle(mapOf(MovieListViewModel.ARG_GENRE_ID to 28)),

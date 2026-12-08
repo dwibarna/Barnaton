@@ -9,8 +9,6 @@ import com.labs.barnaton.core.model.MovieVideo
 import com.labs.barnaton.core.model.Resource
 import com.labs.barnaton.core.model.Review
 import com.labs.barnaton.feature.movies.testing.MainDispatcherRule
-import io.mockk.coEvery
-import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -18,6 +16,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MovieDetailViewModelTest {
@@ -25,7 +25,7 @@ class MovieDetailViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val repository: MovieRepository = mockk()
+    private val repository: MovieRepository = mock()
     private val movieId = 157336
 
     private val sampleDetail = MovieDetail(
@@ -67,9 +67,9 @@ class MovieDetailViewModelTest {
     @Test
     fun loadMovieDetailEmitsSuccessWithTrailerAndCappedReviews() =
         runTest(mainDispatcherRule.testDispatcher) {
-            coEvery { repository.getMovieDetail(movieId) } returns Resource.Success(sampleDetail)
-            coEvery { repository.getMovieTrailers(movieId) } returns Resource.Success(listOf(sampleTrailer))
-            coEvery { repository.getMovieReviewsPreview(movieId) } returns Resource.Success(sampleReviews(5))
+            whenever(repository.getMovieDetail(movieId)).thenReturn(Resource.Success(sampleDetail))
+            whenever(repository.getMovieTrailers(movieId)).thenReturn(Resource.Success(listOf(sampleTrailer)))
+            whenever(repository.getMovieReviewsPreview(movieId)).thenReturn(Resource.Success(sampleReviews(5)))
 
             val viewModel = MovieDetailViewModel(
                 savedStateHandle = SavedStateHandle(mapOf(MovieDetailViewModel.ARG_MOVIE_ID to movieId)),
@@ -86,9 +86,9 @@ class MovieDetailViewModelTest {
     @Test
     fun loadMovieDetailStillSucceedsWhenTrailerAndReviewsFail() =
         runTest(mainDispatcherRule.testDispatcher) {
-            coEvery { repository.getMovieDetail(movieId) } returns Resource.Success(sampleDetail)
-            coEvery { repository.getMovieTrailers(movieId) } returns Resource.Error(ErrorType.ServerError(500))
-            coEvery { repository.getMovieReviewsPreview(movieId) } returns Resource.Error(ErrorType.NoInternet)
+            whenever(repository.getMovieDetail(movieId)).thenReturn(Resource.Success(sampleDetail))
+            whenever(repository.getMovieTrailers(movieId)).thenReturn(Resource.Error(ErrorType.ServerError(500)))
+            whenever(repository.getMovieReviewsPreview(movieId)).thenReturn(Resource.Error(ErrorType.NoInternet))
 
             val viewModel = MovieDetailViewModel(
                 savedStateHandle = SavedStateHandle(mapOf(MovieDetailViewModel.ARG_MOVIE_ID to movieId)),
@@ -105,12 +105,12 @@ class MovieDetailViewModelTest {
     @Test
     fun loadMovieDetailEmitsErrorAndRecoversOnRetry() =
         runTest(mainDispatcherRule.testDispatcher) {
-            coEvery { repository.getMovieDetail(movieId) } returnsMany listOf(
+            whenever(repository.getMovieDetail(movieId)).thenReturn(
                 Resource.Error(ErrorType.NotFound),
                 Resource.Success(sampleDetail),
             )
-            coEvery { repository.getMovieTrailers(movieId) } returns Resource.Success(emptyList())
-            coEvery { repository.getMovieReviewsPreview(movieId) } returns Resource.Success(emptyList())
+            whenever(repository.getMovieTrailers(movieId)).thenReturn(Resource.Success(emptyList()))
+            whenever(repository.getMovieReviewsPreview(movieId)).thenReturn(Resource.Success(emptyList()))
 
             val viewModel = MovieDetailViewModel(
                 savedStateHandle = SavedStateHandle(mapOf(MovieDetailViewModel.ARG_MOVIE_ID to movieId)),

@@ -6,8 +6,6 @@ import com.labs.barnaton.core.model.Genre
 import com.labs.barnaton.core.model.Movie
 import com.labs.barnaton.core.model.Resource
 import com.labs.barnaton.feature.movies.testing.MainDispatcherRule
-import io.mockk.coEvery
-import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -15,6 +13,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -22,7 +22,7 @@ class HomeViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val repository: MovieRepository = mockk()
+    private val repository: MovieRepository = mock()
 
     private val sampleMovies = listOf(
         Movie(1, "Dune", "Sci-fi", null, null, "2024-03-01", 8.2, 5000),
@@ -31,8 +31,8 @@ class HomeViewModelTest {
 
     @Test
     fun loadHomeEmitsSuccess() = runTest(mainDispatcherRule.testDispatcher) {
-        coEvery { repository.getNowPlayingMovies() } returns Resource.Success(sampleMovies)
-        coEvery { repository.getGenres() } returns Resource.Success(sampleGenres)
+        whenever(repository.getNowPlayingMovies()).thenReturn(Resource.Success(sampleMovies))
+        whenever(repository.getGenres()).thenReturn(Resource.Success(sampleGenres))
 
         val viewModel = HomeViewModel(repository)
         assertEquals(HomeUiState.Loading, viewModel.uiState.value)
@@ -43,8 +43,8 @@ class HomeViewModelTest {
 
     @Test
     fun loadHomeEmitsSuccessWhenOnlyGenresSucceed() = runTest(mainDispatcherRule.testDispatcher) {
-        coEvery { repository.getNowPlayingMovies() } returns Resource.Error(ErrorType.ServerError(500))
-        coEvery { repository.getGenres() } returns Resource.Success(sampleGenres)
+        whenever(repository.getNowPlayingMovies()).thenReturn(Resource.Error(ErrorType.ServerError(500)))
+        whenever(repository.getGenres()).thenReturn(Resource.Success(sampleGenres))
 
         val viewModel = HomeViewModel(repository)
         advanceUntilIdle()
@@ -54,8 +54,8 @@ class HomeViewModelTest {
 
     @Test
     fun loadHomeEmitsEmptyWhenBothEmpty() = runTest(mainDispatcherRule.testDispatcher) {
-        coEvery { repository.getNowPlayingMovies() } returns Resource.Success(emptyList())
-        coEvery { repository.getGenres() } returns Resource.Success(emptyList())
+        whenever(repository.getNowPlayingMovies()).thenReturn(Resource.Success(emptyList()))
+        whenever(repository.getGenres()).thenReturn(Resource.Success(emptyList()))
 
         val viewModel = HomeViewModel(repository)
         advanceUntilIdle()
@@ -65,11 +65,11 @@ class HomeViewModelTest {
 
     @Test
     fun loadHomeEmitsErrorAndRecoversOnRetry() = runTest(mainDispatcherRule.testDispatcher) {
-        coEvery { repository.getNowPlayingMovies() } returnsMany listOf(
+        whenever(repository.getNowPlayingMovies()).thenReturn(
             Resource.Error(ErrorType.NoInternet),
             Resource.Success(sampleMovies),
         )
-        coEvery { repository.getGenres() } returnsMany listOf(
+        whenever(repository.getGenres()).thenReturn(
             Resource.Error(ErrorType.NoInternet),
             Resource.Success(sampleGenres),
         )
@@ -85,9 +85,9 @@ class HomeViewModelTest {
 
     @Test
     fun searchEmitsResultsAndResetsWhenCleared() = runTest(mainDispatcherRule.testDispatcher) {
-        coEvery { repository.getNowPlayingMovies() } returns Resource.Success(sampleMovies)
-        coEvery { repository.getGenres() } returns Resource.Success(sampleGenres)
-        coEvery { repository.searchMovies("dune") } returns Resource.Success(sampleMovies)
+        whenever(repository.getNowPlayingMovies()).thenReturn(Resource.Success(sampleMovies))
+        whenever(repository.getGenres()).thenReturn(Resource.Success(sampleGenres))
+        whenever(repository.searchMovies("dune")).thenReturn(Resource.Success(sampleMovies))
 
         val viewModel = HomeViewModel(repository)
         advanceUntilIdle()
@@ -103,9 +103,9 @@ class HomeViewModelTest {
 
     @Test
     fun searchEmitsEmptyWhenNoMatches() = runTest(mainDispatcherRule.testDispatcher) {
-        coEvery { repository.getNowPlayingMovies() } returns Resource.Success(sampleMovies)
-        coEvery { repository.getGenres() } returns Resource.Success(sampleGenres)
-        coEvery { repository.searchMovies("zzzz") } returns Resource.Success(emptyList())
+        whenever(repository.getNowPlayingMovies()).thenReturn(Resource.Success(sampleMovies))
+        whenever(repository.getGenres()).thenReturn(Resource.Success(sampleGenres))
+        whenever(repository.searchMovies("zzzz")).thenReturn(Resource.Success(emptyList()))
 
         val viewModel = HomeViewModel(repository)
         advanceUntilIdle()

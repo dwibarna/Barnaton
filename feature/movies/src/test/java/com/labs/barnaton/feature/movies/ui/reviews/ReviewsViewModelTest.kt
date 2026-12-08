@@ -8,14 +8,14 @@ import androidx.paging.testing.asSnapshot
 import com.labs.barnaton.core.data.repository.MovieRepository
 import com.labs.barnaton.core.model.Review
 import com.labs.barnaton.feature.movies.testing.MainDispatcherRule
-import io.mockk.every
-import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReviewsViewModelTest {
@@ -23,7 +23,7 @@ class ReviewsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule(UnconfinedTestDispatcher())
 
-    private val repository: MovieRepository = mockk()
+    private val repository: MovieRepository = mock()
 
     @Test
     fun reviewsEmitsPagedReviewsForMovieId() = runTest {
@@ -31,10 +31,12 @@ class ReviewsViewModelTest {
             Review("r1", "Alice", "alice", null, 9.0, "Awesome!", "2024-05-01"),
         )
         val pagingSourceFactory = expectedReviews.asPagingSourceFactory()
-        every { repository.getMovieReviewsPaged(550) } returns Pager(
-            config = PagingConfig(pageSize = 20),
-            pagingSourceFactory = pagingSourceFactory,
-        ).flow
+        whenever(repository.getMovieReviewsPaged(550)).thenReturn(
+            Pager(
+                config = PagingConfig(pageSize = 20),
+                pagingSourceFactory = pagingSourceFactory,
+            ).flow,
+        )
 
         val viewModel = ReviewsViewModel(
             savedStateHandle = SavedStateHandle(mapOf(ReviewsViewModel.ARG_MOVIE_ID to 550)),

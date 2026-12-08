@@ -6,6 +6,7 @@ import androidx.paging.PagingData
 import com.labs.barnaton.core.data.mapper.MovieMapper
 import com.labs.barnaton.core.data.paging.MovieReviewsPagingSource
 import com.labs.barnaton.core.data.paging.MoviesPagingSource
+import com.labs.barnaton.core.database.dao.MovieDao
 import com.labs.barnaton.core.model.Genre
 import com.labs.barnaton.core.model.Movie
 import com.labs.barnaton.core.model.MovieDetail
@@ -21,27 +22,42 @@ import kotlinx.coroutines.flow.Flow
 @Singleton
 class MovieRepositoryImpl @Inject constructor(
     private val moviesService: MoviesService,
+    private val movieDao: MovieDao,
 ) : MovieRepository {
 
     override suspend fun getGenres(): Resource<List<Genre>> {
         return try {
             val genres = moviesService.getGenres().genres.map { MovieMapper.mapGenre(it) }
+            movieDao.saveGenres(genres.map { MovieMapper.mapGenreEntity(it) })
             Resource.Success(genres)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Resource.Error(MovieMapper.mapError(e), e)
+            val localGenres = movieDao.getGenres().map { MovieMapper.mapGenre(it) }
+            if (localGenres.isNotEmpty()) {
+                Resource.Success(localGenres)
+            } else {
+                Resource.Error(MovieMapper.mapError(e), e)
+            }
         }
     }
 
     override suspend fun getNowPlayingMovies(): Resource<List<Movie>> {
         return try {
             val movies = moviesService.getNowPlayingMovies().results.map { MovieMapper.mapMovie(it) }
+            movieDao.saveNowPlaying(
+                movies.mapIndexed { index, movie -> MovieMapper.mapMovieEntity(movie, index) },
+            )
             Resource.Success(movies)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Resource.Error(MovieMapper.mapError(e), e)
+            val localMovies = movieDao.getNowPlaying().map { MovieMapper.mapMovie(it) }
+            if (localMovies.isNotEmpty()) {
+                Resource.Success(localMovies)
+            } else {
+                Resource.Error(MovieMapper.mapError(e), e)
+            }
         }
     }
 
