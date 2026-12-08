@@ -1,7 +1,6 @@
 package com.labs.barnaton.feature.movies.ui.home
 
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
@@ -10,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.labs.barnaton.core.model.Genre
 import com.labs.barnaton.feature.movies.databinding.ContentAdapterGenreBinding
 import kotlin.math.abs
+import androidx.core.graphics.toColorInt
 
 class GenreAdapter(
     private val onItemClick: (Genre) -> Unit,
@@ -57,9 +57,9 @@ class GenreAdapter(
 
     companion object {
         private fun theme(bgHex: String, boldHex: String, strokeHex: String) = GenreTheme(
-            bgSoft = Color.parseColor(bgHex),
-            boldColor = Color.parseColor(boldHex),
-            strokeColor = Color.parseColor(strokeHex),
+            bgSoft = bgHex.toColorInt(),
+            boldColor = boldHex.toColorInt(),
+            strokeColor = strokeHex.toColorInt(),
         )
 
         private val PALETTE = listOf(
