@@ -2,7 +2,8 @@ package com.labs.barnaton.core.data.paging
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
-import com.labs.barnaton.core.data.mapper.MovieMapper
+import com.labs.barnaton.core.data.mapper.toDomain
+import com.labs.barnaton.core.data.mapper.toErrorType
 import com.labs.barnaton.core.model.ApiErrorException
 import com.labs.barnaton.core.model.Movie
 import com.labs.barnaton.core.network.api.MoviesService
@@ -17,7 +18,7 @@ class MoviesPagingSource(
         val page = params.key ?: 1
         return try {
             val response = moviesService.getMoviesByGenre(genreId = genreId, page = page)
-            val items = response.results.map { MovieMapper.mapMovie(it) }
+            val items = response.results.map { it.toDomain() }
             val nextKey = if (items.isEmpty() || page >= response.totalPages) null else page + 1
             LoadResult.Page(
                 data = items,
@@ -27,7 +28,7 @@ class MoviesPagingSource(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            LoadResult.Error(ApiErrorException(MovieMapper.mapError(e), e))
+            LoadResult.Error(ApiErrorException(e.toErrorType(), e))
         }
     }
 

@@ -3,7 +3,10 @@ package com.labs.barnaton.core.data.repository
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
-import com.labs.barnaton.core.data.mapper.MovieMapper
+import com.labs.barnaton.core.data.mapper.toDomain
+import com.labs.barnaton.core.data.mapper.toEntity
+import com.labs.barnaton.core.data.mapper.toErrorType
+import com.labs.barnaton.core.data.mapper.toYouTubeTrailers
 import com.labs.barnaton.core.data.paging.MovieReviewsPagingSource
 import com.labs.barnaton.core.data.paging.MoviesPagingSource
 import com.labs.barnaton.core.database.dao.MovieDao
@@ -27,48 +30,48 @@ class MovieRepositoryImpl @Inject constructor(
 
     override suspend fun getGenres(): Resource<List<Genre>> {
         return try {
-            val genres = moviesService.getGenres().genres.map { MovieMapper.mapGenre(it) }
-            movieDao.saveGenres(genres.map { MovieMapper.mapGenreEntity(it) })
+            val genres = moviesService.getGenres().genres.map { it.toDomain() }
+            movieDao.saveGenres(genres.map { it.toEntity() })
             Resource.Success(genres)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            val localGenres = movieDao.getGenres().map { MovieMapper.mapGenre(it) }
+            val localGenres = movieDao.getGenres().map { it.toDomain() }
             if (localGenres.isNotEmpty()) {
                 Resource.Success(localGenres)
             } else {
-                Resource.Error(MovieMapper.mapError(e), e)
+                Resource.Error(e.toErrorType(), e)
             }
         }
     }
 
     override suspend fun getNowPlayingMovies(): Resource<List<Movie>> {
         return try {
-            val movies = moviesService.getNowPlayingMovies().results.map { MovieMapper.mapMovie(it) }
+            val movies = moviesService.getNowPlayingMovies().results.map { it.toDomain() }
             movieDao.saveNowPlaying(
-                movies.mapIndexed { index, movie -> MovieMapper.mapMovieEntity(movie, index) },
+                movies.mapIndexed { index, movie -> movie.toEntity(index) },
             )
             Resource.Success(movies)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            val localMovies = movieDao.getNowPlaying().map { MovieMapper.mapMovie(it) }
+            val localMovies = movieDao.getNowPlaying().map { it.toDomain() }
             if (localMovies.isNotEmpty()) {
                 Resource.Success(localMovies)
             } else {
-                Resource.Error(MovieMapper.mapError(e), e)
+                Resource.Error(e.toErrorType(), e)
             }
         }
     }
 
     override suspend fun searchMovies(query: String): Resource<List<Movie>> {
         return try {
-            val movies = moviesService.searchMovies(query = query).results.map { MovieMapper.mapMovie(it) }
+            val movies = moviesService.searchMovies(query = query).results.map { it.toDomain() }
             Resource.Success(movies)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Resource.Error(MovieMapper.mapError(e), e)
+            Resource.Error(e.toErrorType(), e)
         }
     }
 
@@ -86,23 +89,23 @@ class MovieRepositoryImpl @Inject constructor(
 
     override suspend fun getMovieDetail(movieId: Int): Resource<MovieDetail> {
         return try {
-            val detail = MovieMapper.mapMovieDetail(moviesService.getMovieDetail(movieId))
+            val detail = moviesService.getMovieDetail(movieId).toDomain()
             Resource.Success(detail)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Resource.Error(MovieMapper.mapError(e), e)
+            Resource.Error(e.toErrorType(), e)
         }
     }
 
     override suspend fun getMovieTrailers(movieId: Int): Resource<List<MovieVideo>> {
         return try {
-            val trailers = MovieMapper.mapYouTubeTrailers(moviesService.getMovieVideos(movieId).results)
+            val trailers = moviesService.getMovieVideos(movieId).results.toYouTubeTrailers()
             Resource.Success(trailers)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Resource.Error(MovieMapper.mapError(e), e)
+            Resource.Error(e.toErrorType(), e)
         }
     }
 
@@ -110,12 +113,12 @@ class MovieRepositoryImpl @Inject constructor(
         return try {
             val reviews = moviesService.getMovieReviews(movieId = movieId, page = 1)
                 .results
-                .map { MovieMapper.mapReview(it) }
+                .map { it.toDomain() }
             Resource.Success(reviews)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Resource.Error(MovieMapper.mapError(e), e)
+            Resource.Error(e.toErrorType(), e)
         }
     }
 
